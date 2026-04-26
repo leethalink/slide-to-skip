@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" id="baby-stroller">
+  <line x1="26.27" x2="46.15" y1="53.48" y2="53.48" fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></line>
+  <path fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M21.54,47.31H51.08a7.53,7.53,0,0,0,7.35-5.9l3-13.46H11.19l3,13.46A7.53,7.53,0,0,0,21.54,47.31Z"></path>
+  <path fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M39.31 6.58a2 2 0 0 1 2.3-2A23.66 23.66 0 0 1 61.43 28H39.31zM2.58 14.08H7.36a1 1 0 0 1 1 .79L11.19 28"></path>
+  <circle cx="20.21" cy="53.37" r="6.06" fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></circle>
+  <circle cx="52.21" cy="53.37" r="6.06" fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></circle>
+</svg>

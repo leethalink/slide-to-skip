@@ -1,84 +1,1168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Joel</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Slide to Skip</title>
 
-  <style type="text/css">
-    html,
-    body {
-      background: transparent;
-      margin: 0;
-      padding: 0;
-      font-family: sans-serif;
-    }
+<style>
+  :root {
+    --heat: 0;
+    --fire: 0;
+  }
 
-    #overlay-container {
-      width: 960px;
-      height: 540px;
-    }
+  * {
+    box-sizing: border-box;
+  }
 
-    /* Your style here... (feel free to remove this example styling) */
-    #skip {
-      display: none; /* Hidden until ad starts */
-      position: absolute;
-      bottom: 60px;
-      right: 0;
-      padding: 10px 18px;
-      background: rgba(0, 0, 0, 0.6);
-      border: 1px solid black;
-      border-right-width: 0;
-      font-size: 1.2rem;
-      border-radius: 4px 0 0 4px;
-      color: white;
-      cursor: pointer;
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #fff;
+    user-select: none;
+    background: transparent;
+  }
+
+  .ad-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  .skip-button {
+    position: absolute;
+    right: 28px;
+    bottom: 28px;
+    z-index: 100;
+    display: block;
+    padding: 14px 22px;
+    border: 1px solid rgba(255,255,255,0.34);
+    border-radius: 10px;
+    background: rgba(0,0,0,0.72);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .skip-button:hover {
+    background: rgba(255,255,255,0.12);
+  }
+
+  .puzzle-panel {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 90;
+    background: rgba(0,0,0,0.70);
+  }
+
+  .puzzle-panel.active {
+    display: flex;
+  }
+
+  .game-card {
+    position: relative;
+    width: min(760px, 88vw);
+    height: min(390px, 66vh);
+    border-radius: 22px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01)),
+      #111;
+    overflow: hidden;
+    box-shadow: 0 22px 62px rgba(0,0,0,0.62);
+  }
+
+  .heat-wash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background:
+      radial-gradient(circle at 82% 50%,
+        rgba(255, 75, 0, calc(var(--heat) * 0.36)),
+        rgba(255, 150, 0, calc(var(--heat) * 0.18)) 28%,
+        transparent 62%);
+  }
+
+  .fire-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: var(--fire);
+    background:
+      radial-gradient(circle at 18% 102%, rgba(255, 70, 0, 0.50), transparent 18%),
+      radial-gradient(circle at 40% 104%, rgba(255, 150, 0, 0.42), transparent 20%),
+      radial-gradient(circle at 68% 103%, rgba(255, 40, 0, 0.50), transparent 19%),
+      radial-gradient(circle at 88% 102%, rgba(255, 200, 70, 0.42), transparent 18%),
+      linear-gradient(0deg, rgba(255, 60, 0, 0.24), transparent 42%);
+    animation: fireFlicker 0.16s infinite alternate;
+  }
+
+  @keyframes fireFlicker {
+    from { transform: translateY(0) scaleY(1); }
+    to { transform: translateY(-7px) scaleY(1.04); }
+  }
+
+  .title {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    z-index: 5;
+    transform: translateX(-50%);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .timer {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    z-index: 5;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(0,0,0,0.28);
+  }
+
+  .clock-face {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+  }
+
+  .clock-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.42);
+  }
+
+  .clock-hand {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: 11px;
+    background: rgba(255,255,255,0.92);
+    border-radius: 999px;
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) rotate(0deg);
+  }
+
+  .clock-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+  }
+
+  .arena {
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    top: 82px;
+    bottom: 26px;
+    z-index: 5;
+    border-radius: 18px;
+    border: 1px dashed rgba(255,255,255,0.14);
+    background: rgba(0,0,0,0.16);
+    overflow: hidden;
+  }
+
+  .slide-lane {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 50%;
+    height: 92px;
+    transform: translateY(-50%);
+  }
+
+  .lane-line {
+    position: absolute;
+    left: 46px;
+    right: 46px;
+    top: 50%;
+    height: 7px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.10);
+  }
+
+  .start-zone,
+  .target-zone {
+    position: absolute;
+    top: 50%;
+    width: 92px;
+    height: 92px;
+    transform: translateY(-50%);
+    border-radius: 18px;
+  }
+
+  .start-zone {
+    left: 0;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.03);
+  }
+
+  .target-zone {
+    right: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255,190,80,0.30);
+    background: rgba(255,170,0,0.05);
+    box-shadow: inset 0 0 20px rgba(255,140,0,0.04);
+  }
+
+  .target-zone.hot {
+    animation: targetPulse 0.42s infinite alternate;
+  }
+
+  @keyframes targetPulse {
+    from { box-shadow: inset 0 0 22px rgba(255,90,0,0.08), 0 0 0 rgba(255,80,0,0); }
+    to { box-shadow: inset 0 0 34px rgba(255,90,0,0.20), 0 0 20px rgba(255,80,0,0.18); }
+  }
+
+  .target-icon {
+    width: 58px;
+    height: 58px;
+    opacity: 0.92;
+    color: rgba(255,210,110,0.78);
+    filter: drop-shadow(0 0 10px rgba(255,180,80,0.14));
+  }
+
+  .mover {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    cursor: grab;
+    touch-action: none;
+    z-index: 7;
+    color: rgba(245,245,245,0.95);
+    filter: drop-shadow(0 9px 14px rgba(0,0,0,0.45));
+  }
+
+  .mover.dragging {
+    cursor: grabbing;
+  }
+
+  .target-icon svg,
+  .mover svg,
+  .target-icon img,
+  .mover img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .mover img {
+    filter: brightness(0) invert(1);
+  }
+
+  .target-icon img {
+    filter: brightness(0) saturate(100%) invert(82%) sepia(56%) saturate(530%) hue-rotate(345deg) brightness(105%) contrast(96%);
+  }
+
+  .fail-screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    z-index: 30;
+    background:
+      radial-gradient(circle at center, rgba(255, 45, 0, 0.28), transparent 42%),
+      rgba(0,0,0,0.84);
+  }
+
+  .fail-screen.active {
+    display: grid;
+  }
+
+  .fail-box {
+    width: min(360px, 84vw);
+    padding: 26px;
+    border-radius: 20px;
+    background: rgba(15,15,15,0.94);
+    border: 1px solid rgba(255,100,60,0.36);
+    text-align: center;
+    box-shadow: 0 28px 74px rgba(0,0,0,0.70);
+  }
+
+  .fail-title {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #ff5a2a;
+    margin-bottom: 22px;
+    text-transform: uppercase;
+  }
+
+  .hold-restart {
+    position: relative;
+    width: 100%;
+    height: 52px;
+    border: 1px solid rgba(80, 255, 120, 0.42);
+    border-radius: 14px;
+    background: rgba(20, 90, 38, 0.30);
+    color: #fff;
+    font-size: 16px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .hold-restart.loading {
+    border-color: rgba(255, 190, 90, 0.55);
+    background: rgba(90, 55, 10, 0.34);
+  }
+
+  .hold-fill {
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(54, 220, 92, 0.76), rgba(24, 170, 70, 0.96));
+    z-index: 1;
+  }
+
+  .hold-label {
+    position: relative;
+    z-index: 2;
+    display: inline-block;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+
+  .hold-label.loading {
+    animation: loadingPulse 0.72s ease-in-out infinite;
+  }
+
+  @keyframes loadingPulse {
+    0% {
+      opacity: 0.45;
+      transform: scale(0.98);
     }
-  </style>
+    50% {
+      opacity: 1;
+      transform: scale(1.035);
+    }
+    100% {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+  }
+</style>
 </head>
 
 <body>
-  <div id="overlay-container">
-    <!-- We've added a sample button. Feel free to remove it: -->
-    <button id="skip">
-      Skip Ad...
-    </button>
-  </div>
+  <main class="ad-shell">
+    <button class="skip-button" id="skipButton">Skip Ad</button>
 
-  <script type="text/javascript">
-    (function(window, document){
-      // This is how you tell the parent window that the ad was successfully skipped.
-      function adSuccess() {
-        window.top.postMessage({ type: 'success' }, '*');
+    <section class="puzzle-panel" id="puzzlePanel">
+      <div class="game-card" id="gameCard">
+        <div class="heat-wash"></div>
+        <div class="fire-layer"></div>
+
+        <div class="title">Slide to Skip</div>
+
+        <div class="timer" aria-hidden="true">
+          <div class="clock-face">
+            <div class="clock-ring"></div>
+            <div class="clock-hand" id="clockHand"></div>
+            <div class="clock-dot"></div>
+          </div>
+        </div>
+
+        <div class="arena">
+          <div class="slide-lane" id="slideLane">
+            <div class="lane-line"></div>
+            <div class="start-zone"></div>
+
+            <div class="target-zone" id="targetZone">
+              <div class="target-icon" id="targetIcon" aria-hidden="true"></div>
+            </div>
+
+            <div class="mover" id="mover" aria-label="draggable shape"></div>
+          </div>
+        </div>
+
+        <div class="fail-screen" id="failScreen">
+          <div class="fail-box">
+            <div class="fail-title">Time's Up</div>
+            <button class="hold-restart" id="holdRestart">
+              <span class="hold-fill" id="holdFill"></span>
+              <span class="hold-label" id="holdLabel">HOLD TO RESTART</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const skipButton = document.getElementById("skipButton");
+  const puzzlePanel = document.getElementById("puzzlePanel");
+  const gameCard = document.getElementById("gameCard");
+  const slideLane = document.getElementById("slideLane");
+  const mover = document.getElementById("mover");
+  const targetZone = document.getElementById("targetZone");
+  const targetIcon = document.getElementById("targetIcon");
+  const failScreen = document.getElementById("failScreen");
+  const holdRestart = document.getElementById("holdRestart");
+  const holdFill = document.getElementById("holdFill");
+  const holdLabel = document.getElementById("holdLabel");
+  const clockHand = document.getElementById("clockHand");
+
+  const restartHoldMs = 1350;
+  const loadingDelayMs = 1800;
+  const startingMoverX = 14;
+
+  const zone1End = 0.34;
+  const zone2End = 0.66;
+  const nearEnd = 0.90;
+  const hardWall = 0.96;
+
+  let roundAttempt = 0;
+  let currentStage = 1;
+
+  let lastRandomStage = 0;
+
+  let roundStarted = false;
+  let roundStart = 0;
+  let failTimeMs = 8500;
+  let failed = false;
+
+  let rafId = null;
+  let lastTick = 0;
+
+  let dragging = false;
+  let activePointerId = null;
+  let pointerX = 0;
+  let pointerY = 0;
+  let hasPointer = false;
+  let grabOffsetX = 0;
+
+  let moverX = startingMoverX;
+  let moverY = 14;
+
+  let slipCount = 0;
+  let slipTriggerProgress = zone1End;
+  let gripSlip = 0;
+  let slipVelocity = 0;
+  let gripLimit = 42;
+
+  let recoilAnimating = false;
+  let recoilStartX = startingMoverX;
+  let recoilStartY = 14;
+  let recoilTargetX = startingMoverX;
+  let recoilTargetY = 14;
+  let recoilStartTime = 0;
+  let recoilDuration = 420;
+
+  let stage4AvoidanceActive = false;
+  let lastStage4RetreatTime = 0;
+
+  let restartHolding = false;
+  let restartStart = 0;
+  let restartRaf = null;
+  let loadingNextShape = false;
+
+  let lastHopTime = 0;
+
+  const arrowSvg = `
+    <svg viewBox="0 0 100 100" role="img" aria-hidden="true">
+      <path d="M10 43 H62 L46 27 L56 17 L90 50 L56 83 L46 73 L62 57 H10 Z"
+            fill="currentColor" />
+      <path d="M10 43 H62 L46 27 L56 17 L90 50 L56 83 L46 73 L62 57 H10 Z"
+            fill="none"
+            stroke="rgba(0,0,0,0.45)"
+            stroke-width="3"
+            stroke-linejoin="round" />
+    </svg>
+  `;
+
+  const shapes = [
+    { key: "arrow", label: "arrow", svg: arrowSvg },
+    { key: "airplane", label: "airplane", src: "assets/shapes/airplane.svg" },
+    { key: "car", label: "car", src: "assets/shapes/car.svg" },
+    { key: "bicycle", label: "bicycle", src: "assets/shapes/bicycle.svg" },
+    { key: "motorcycle", label: "motorcycle", src: "assets/shapes/motorcycle.svg" },
+    { key: "stroller", label: "baby stroller", src: "assets/shapes/stroller.svg" },
+    { key: "rocket", label: "rocket", src: "assets/shapes/rocket.svg" },
+    { key: "cart", label: "shopping cart", src: "assets/shapes/cart.svg" }
+  ];
+
+  let currentShape = shapes[0];
+  let shapeDeck = [];
+  let deckIndex = 0;
+
+  function shuffleArray(list) {
+    const copy = [...list];
+
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+
+    return copy;
+  }
+
+  function rebuildDeckExcludingCurrent() {
+    shapeDeck = shuffleArray(shapes.filter(shape => shape.key !== currentShape.key));
+    deckIndex = 0;
+  }
+
+  function advanceShape() {
+    if (shapeDeck.length === 0 || deckIndex >= shapeDeck.length) {
+      rebuildDeckExcludingCurrent();
+    }
+
+    currentShape = shapeDeck[deckIndex];
+    deckIndex += 1;
+    renderCurrentShape();
+  }
+
+  function renderIcon(container, shape) {
+    container.innerHTML = "";
+
+    if (shape.svg) {
+      container.innerHTML = shape.svg;
+      return;
+    }
+
+    const img = document.createElement("img");
+    img.src = shape.src;
+    img.alt = "";
+    img.draggable = false;
+    img.setAttribute("draggable", "false");
+
+    img.onerror = () => {
+      container.innerHTML = arrowSvg;
+    };
+
+    container.appendChild(img);
+  }
+
+  function renderCurrentShape() {
+    renderIcon(mover, currentShape);
+    renderIcon(targetIcon, currentShape);
+    mover.setAttribute("aria-label", `draggable ${currentShape.label}`);
+  }
+
+  function init() {
+    skipButton.style.display = "block";
+    puzzlePanel.classList.remove("active");
+    failScreen.classList.remove("active");
+    gameCard.style.setProperty("--heat", "0");
+    gameCard.style.setProperty("--fire", "0");
+
+    renderCurrentShape();
+    rebuildDeckExcludingCurrent();
+    updateClock(failTimeMs, performance.now());
+  }
+
+  function openPuzzle() {
+    skipButton.style.display = "none";
+    puzzlePanel.classList.add("active");
+    resetRound();
+  }
+  function chooseStage() {
+    roundAttempt += 1;
+
+    if (roundAttempt <= 5) {
+      return roundAttempt;
+    }
+
+    const options = [2, 3, 4, 5].filter(stage => stage !== lastRandomStage);
+    const picked = options[Math.floor(Math.random() * options.length)];
+
+    lastRandomStage = picked;
+    return picked;
+  }
+  function resetRound() {
+    currentStage = chooseStage();
+
+    failed = false;
+    dragging = false;
+    roundStarted = false;
+    activePointerId = null;
+
+    failTimeMs = getStageFailTime();
+
+    moverX = startingMoverX;
+    moverY = getCenterY();
+
+    slipCount = 0;
+    slipTriggerProgress = zone1End;
+    gripSlip = 0;
+    slipVelocity = 0;
+    gripLimit = 42;
+
+    recoilAnimating = false;
+    stage4AvoidanceActive = false;
+    lastStage4RetreatTime = 0;
+    lastHopTime = 0;
+
+    targetZone.classList.remove("hot");
+    mover.classList.remove("dragging");
+    failScreen.classList.remove("active");
+
+    gameCard.style.setProperty("--heat", "0");
+    gameCard.style.setProperty("--fire", "0");
+
+    resetRestartButtonUI();
+    updateClock(failTimeMs, performance.now());
+    setMoverPosition();
+
+    lastTick = performance.now();
+
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function getStageFailTime() {
+    if (currentStage === 1) return 7600 + Math.random() * 500;
+    if (currentStage === 2) return 9500 + Math.random() * 800;
+    if (currentStage === 3) return 8200 + Math.random() * 500;
+    if (currentStage === 4) return 15000 + Math.random() * 1200;
+    return 14500 + Math.random() * 1100;
+  }
+
+  function resetRestartButtonUI() {
+    loadingNextShape = false;
+    holdFill.style.width = "0%";
+    holdLabel.textContent = "HOLD TO RESTART";
+    holdLabel.classList.remove("loading");
+    holdRestart.classList.remove("loading");
+  }
+
+  function tick(now) {
+    if (failed) return;
+
+    const dt = Math.min((now - lastTick) / 1000, 0.05);
+    lastTick = now;
+
+    let elapsed = 0;
+    let heat = 0;
+
+    if (roundStarted) {
+      elapsed = now - roundStart;
+      heat = Math.min(elapsed / failTimeMs, 1);
+    }
+
+    const remaining = Math.max(failTimeMs - elapsed, 0);
+    updateClock(remaining, now);
+
+    const fire = Math.max(0, (heat - 0.78) / 0.18);
+    gameCard.style.setProperty("--heat", heat.toFixed(4));
+    gameCard.style.setProperty("--fire", Math.min(fire, 1).toFixed(4));
+
+    if (heat > 0.72) {
+      targetZone.classList.add("hot");
+    }
+
+    if (recoilAnimating) {
+      updateRecoil(now);
+    } else if (dragging) {
+      updateDraggedMover(dt);
+    } else if (roundStarted && currentStage === 4 && stage4AvoidanceActive) {
+      maybeStage4Retreat(now);
+    } else if (roundStarted && currentStage >= 5 && slipCount >= 1) {
+      maybeHopFromCursor(now);
+    }
+
+    if (currentStage === 4 && stage4AvoidanceActive && moverX <= startingMoverX + 6) {
+      moverX = startingMoverX;
+      setMoverPosition();
+      triggerFail();
+      return;
+    }
+
+    if (roundStarted && elapsed >= failTimeMs) {
+      triggerFail();
+      return;
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function updateClock(remainingMs, now) {
+    const rawProgress = 1 - (remainingMs / failTimeMs);
+    const progress = Math.max(0, Math.min(rawProgress, 1));
+    const wobble = Math.sin(now / 240) * 2;
+    const angle = progress * 335 + wobble;
+
+    clockHand.style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+  }
+
+  function smoothStep(edge0, edge1, value) {
+    const x = Math.max(0, Math.min((value - edge0) / (edge1 - edge0), 1));
+    return x * x * (3 - 2 * x);
+  }
+
+  function getTravelMax() {
+    const laneRect = slideLane.getBoundingClientRect();
+    const moverWidth = mover.getBoundingClientRect().width;
+
+    return Math.max(laneRect.width - moverWidth, 1);
+  }
+
+  function getCenterY() {
+    const laneRect = slideLane.getBoundingClientRect();
+    const moverHeight = mover.getBoundingClientRect().height || 64;
+
+    return Math.max(0, (laneRect.height - moverHeight) / 2);
+  }
+
+  function getProgress() {
+    return Math.max(0, Math.min(moverX / getTravelMax(), 1));
+  }
+
+  function getYBounds() {
+    const arenaRect = slideLane.parentElement.getBoundingClientRect();
+    const laneRect = slideLane.getBoundingClientRect();
+    const moverHeight = mover.getBoundingClientRect().height || 64;
+
+    return {
+      min: arenaRect.top - laneRect.top + 8,
+      max: arenaRect.bottom - laneRect.top - moverHeight - 8
+    };
+  }
+
+  function clampMover() {
+    const travelMax = getTravelMax();
+    const yBounds = getYBounds();
+
+    moverX = Math.max(startingMoverX, Math.min(travelMax, moverX));
+    moverY = Math.max(yBounds.min, Math.min(yBounds.max, moverY));
+  }
+
+  function updateDraggedMover(dt) {
+    const laneRect = slideLane.getBoundingClientRect();
+    const pointerLaneX = pointerX - laneRect.left;
+    const desiredX = pointerLaneX - grabOffsetX;
+    const travelMax = getTravelMax();
+
+    const progress = getProgress();
+
+    if (progress < slipTriggerProgress) {
+      gripSlip = 0;
+      slipVelocity = 0;
+      moverX = desiredX;
+      moverY = getCenterY();
+    } else {
+      const zone2Strength = smoothStep(zone1End, zone2End, progress);
+      const zone3Strength = smoothStep(zone2End, nearEnd, progress);
+      const nearEndStrength = smoothStep(0.78, hardWall, progress);
+
+      let slipPower = 12;
+
+      if (currentStage === 1) {
+        slipPower += zone2Strength * 24 + zone3Strength * 80;
+      } else if (currentStage === 2) {
+        slipPower += zone2Strength * 24 + zone3Strength * 78;
+      } else if (currentStage === 3) {
+        slipPower += zone3Strength * 160 + nearEndStrength * 260;
+      } else if (currentStage === 4) {
+        slipPower += zone2Strength * 28 + zone3Strength * 120 + nearEndStrength * 180;
+      } else {
+        slipPower += zone2Strength * 36 + zone3Strength * 130 + nearEndStrength * 190;
       }
 
-      const skipButton = document.getElementById('skip');
+      slipVelocity += slipPower * dt;
+      gripSlip += slipVelocity * dt;
 
-      // Listen for messages from the game shell
-      window.addEventListener('message', (event) => {
-        if (!event.data || !event.data.type) return;
+      const fakeGripX = desiredX - gripSlip;
 
-        if (event.data.type === 'adStarted') {
-          // Show the skip button when the ad starts
-          skipButton.style.display = 'block';
-        }
+      let maxSpeed = currentStage === 3 ? 170 : 150;
 
-        // By default, if the user doesn't "skip" the ad before the video ends,
-        // we call fail to restart. You're welcome to replace this with a survey
-        // or other interaction instead (see examples/survey).
-        if (event.data.type === 'adFinished') {
-          skipButton.style.display = 'none';
-          window.top.postMessage({ type: 'fail' }, '*');
-        }
-      });
+      maxSpeed -= zone2Strength * 22;
+      maxSpeed -= zone3Strength * 54;
+      maxSpeed = Math.max(maxSpeed, 24);
 
-      // Your ad overlay code goes here, we've added a simple example below:
-      skipButton.addEventListener('click', () => {
-        skipButton.style.display = 'none';
-        adSuccess();
-      });
+      const delta = fakeGripX - moverX;
+      const maxStep = maxSpeed * dt;
 
-    })(window, document);
-  </script>
+      if (Math.abs(delta) <= maxStep) {
+        moverX = fakeGripX;
+      } else {
+        moverX += Math.sign(delta) * maxStep;
+      }
+    }
+
+    const wallProgress = currentStage === 3 ? hardWall : 0.92;
+    const wallX = travelMax * wallProgress;
+
+    if (moverX > wallX) {
+      moverX = wallX - Math.random() * 5;
+      breakGripWithStageBehavior();
+      return;
+    }
+
+    clampMover();
+    setMoverPosition();
+
+    const effectiveGripLoss = Math.abs((pointerLaneX - grabOffsetX) - moverX);
+
+    if (progress >= slipTriggerProgress && effectiveGripLoss >= gripLimit) {
+      breakGripWithStageBehavior();
+    }
+  }
+
+  function configureAttempt() {
+    const progress = getProgress();
+
+    gripSlip = 0;
+    slipVelocity = 0;
+    moverY = getCenterY();
+
+    if (currentStage === 1) {
+      slipTriggerProgress = slipCount === 0
+        ? zone1End
+        : Math.min(0.88, progress + 0.18 + Math.random() * 0.06);
+
+      gripLimit = 40 + Math.random() * 8;
+      return;
+    }
+
+    if (currentStage === 2) {
+      slipTriggerProgress = slipCount === 0
+        ? 0.48
+        : Math.min(0.90, progress + 0.22 + Math.random() * 0.07);
+
+      gripLimit = 46 + Math.random() * 10;
+      return;
+    }
+
+    if (currentStage === 3) {
+      slipTriggerProgress = Math.max(0.82, progress + 0.18 + Math.random() * 0.06);
+      slipTriggerProgress = Math.min(0.94, slipTriggerProgress);
+      gripLimit = 32 + Math.random() * 7;
+      return;
+    }
+
+    if (currentStage === 4) {
+      slipTriggerProgress = slipCount === 0
+        ? 0.78
+        : Math.min(0.90, progress + 0.10 + Math.random() * 0.05);
+
+      gripLimit = 34 + Math.random() * 8;
+      return;
+    }
+
+    slipTriggerProgress = slipCount === 0
+      ? 0.48
+      : Math.min(0.84, progress + 0.08 + Math.random() * 0.05);
+
+    gripLimit = 32 + Math.random() * 7;
+  }
+
+  function breakGripWithStageBehavior() {
+    if (!dragging || failed) return;
+
+    releasePointer();
+    slipCount += 1;
+
+    if (currentStage === 1) {
+      return;
+    }
+
+    if (currentStage === 2) {
+      startRecoilByPercent(0.18, 360);
+      return;
+    }
+
+    if (currentStage === 3) {
+      startRecoilToStart(520);
+      return;
+    }
+
+    if (currentStage === 4) {
+      stage4AvoidanceActive = true;
+      return;
+    }
+
+    if (currentStage >= 5) {
+      startRandomHop();
+    }
+  }
+
+  function releasePointer() {
+    dragging = false;
+    mover.classList.remove("dragging");
+
+    try {
+      if (activePointerId !== null) {
+        mover.releasePointerCapture(activePointerId);
+      }
+    } catch (error) {}
+
+    activePointerId = null;
+  }
+
+  function startRecoilByPercent(percent, duration) {
+    const travelMax = getTravelMax();
+
+    recoilAnimating = true;
+    recoilStartX = moverX;
+    recoilStartY = moverY;
+    recoilTargetX = Math.max(startingMoverX, moverX - travelMax * percent);
+    recoilTargetY = getCenterY();
+    recoilStartTime = performance.now();
+    recoilDuration = duration;
+  }
+
+  function startRecoilToStart(duration) {
+    recoilAnimating = true;
+    recoilStartX = moverX;
+    recoilStartY = moverY;
+    recoilTargetX = startingMoverX;
+    recoilTargetY = getCenterY();
+    recoilStartTime = performance.now();
+    recoilDuration = duration;
+  }
+
+  function startStage4Retreat() {
+    if (recoilAnimating || failed) return;
+
+    const travelMax = getTravelMax();
+    const retreatPercent = 0.05 + Math.random() * 0.05;
+    const retreatDistance = travelMax * retreatPercent;
+
+    recoilAnimating = true;
+    recoilStartX = moverX;
+    recoilStartY = moverY;
+    recoilTargetX = Math.max(startingMoverX, moverX - retreatDistance);
+    recoilTargetY = getCenterY();
+    recoilStartTime = performance.now();
+    recoilDuration = 220 + Math.random() * 120;
+    lastStage4RetreatTime = performance.now();
+  }
+
+  function startRandomHop() {
+    const travelMax = getTravelMax();
+    const yBounds = getYBounds();
+
+    recoilAnimating = true;
+    recoilStartX = moverX;
+    recoilStartY = moverY;
+
+    recoilTargetX = startingMoverX + Math.random() * (travelMax * 0.82);
+    recoilTargetY = yBounds.min + Math.random() * (yBounds.max - yBounds.min);
+
+    recoilStartTime = performance.now();
+    recoilDuration = 260 + Math.random() * 160;
+    lastHopTime = performance.now();
+  }
+
+  function updateRecoil(now) {
+    const progress = Math.min((now - recoilStartTime) / recoilDuration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+
+    moverX = recoilStartX + (recoilTargetX - recoilStartX) * eased;
+    moverY = recoilStartY + (recoilTargetY - recoilStartY) * eased;
+
+    clampMover();
+    setMoverPosition();
+
+    if (progress >= 1) {
+      recoilAnimating = false;
+    }
+  }
+
+  function maybeStage4Retreat(now) {
+    if (!hasPointer || recoilAnimating) return;
+    if (now - lastStage4RetreatTime < 260) return;
+
+    const moverRect = mover.getBoundingClientRect();
+    const moverCenterX = moverRect.left + moverRect.width / 2;
+    const moverCenterY = moverRect.top + moverRect.height / 2;
+
+    const dx = pointerX - moverCenterX;
+    const dy = pointerY - moverCenterY;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < 98) {
+      startStage4Retreat();
+    }
+  }
+
+  function maybeHopFromCursor(now) {
+    if (!hasPointer || recoilAnimating) return;
+    if (now - lastHopTime < 360) return;
+
+    const moverRect = mover.getBoundingClientRect();
+    const moverCenterX = moverRect.left + moverRect.width / 2;
+    const moverCenterY = moverRect.top + moverRect.height / 2;
+
+    const dx = pointerX - moverCenterX;
+    const dy = pointerY - moverCenterY;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < 86) {
+      startRandomHop();
+    }
+  }
+
+  function setMoverPosition() {
+    mover.style.left = `${moverX}px`;
+    mover.style.top = `${moverY}px`;
+    mover.style.transform = "none";
+  }
+
+  function triggerFail() {
+    failed = true;
+    dragging = false;
+    recoilAnimating = false;
+    activePointerId = null;
+
+    mover.classList.remove("dragging");
+    failScreen.classList.add("active");
+    resetRestartButtonUI();
+
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+
+  function startDrag(event) {
+    if (failed || recoilAnimating) return;
+
+    if (!roundStarted) {
+      roundStarted = true;
+      roundStart = performance.now();
+      lastTick = roundStart;
+    }
+
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    hasPointer = true;
+
+    if (currentStage === 4 && stage4AvoidanceActive) {
+      startStage4Retreat();
+      return;
+    }
+
+    if (currentStage >= 5 && slipCount >= 1) {
+      startRandomHop();
+      return;
+    }
+
+    const moverRect = mover.getBoundingClientRect();
+
+    dragging = true;
+    activePointerId = event.pointerId;
+
+    mover.classList.add("dragging");
+
+    grabOffsetX = event.clientX - moverRect.left;
+    configureAttempt();
+
+    try {
+      mover.setPointerCapture(event.pointerId);
+    } catch (error) {}
+  }
+
+  function handlePointerMove(event) {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    hasPointer = true;
+  }
+
+  function endDrag(event) {
+    if (activePointerId !== null && event.pointerId !== activePointerId) return;
+    releasePointer();
+  }
+
+  function startRestartHold() {
+    if (loadingNextShape) return;
+
+    restartHolding = true;
+    restartStart = performance.now();
+
+    if (restartRaf) cancelAnimationFrame(restartRaf);
+    restartRaf = requestAnimationFrame(updateRestartHold);
+  }
+
+  function stopRestartHold() {
+    if (loadingNextShape) return;
+
+    restartHolding = false;
+    holdFill.style.width = "0%";
+
+    if (restartRaf) cancelAnimationFrame(restartRaf);
+  }
+
+  function updateRestartHold(now) {
+    if (!restartHolding) return;
+
+    const progress = Math.min((now - restartStart) / restartHoldMs, 1);
+    holdFill.style.width = `${progress * 100}%`;
+
+    if (progress >= 1) {
+      restartHolding = false;
+      loadingNextShape = true;
+
+      holdFill.style.width = "100%";
+      holdLabel.textContent = "LOADING NEW SHAPE...";
+      holdLabel.classList.add("loading");
+      holdRestart.classList.add("loading");
+
+      setTimeout(() => {
+        advanceShape();
+        resetRound();
+      }, loadingDelayMs);
+
+      return;
+    }
+
+    restartRaf = requestAnimationFrame(updateRestartHold);
+  }
+
+  skipButton.addEventListener("click", openPuzzle);
+
+  mover.addEventListener("pointerdown", startDrag);
+  mover.addEventListener("dragstart", event => event.preventDefault());
+
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  holdRestart.addEventListener("pointerdown", startRestartHold);
+  holdRestart.addEventListener("pointerup", stopRestartHold);
+  holdRestart.addEventListener("pointerleave", stopRestartHold);
+  holdRestart.addEventListener("pointercancel", stopRestartHold);
+
+  init();
+})();
+</script>
+
 </body>
 </html>
